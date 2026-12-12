@@ -19,10 +19,14 @@ public class Producto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Código interno del producto (por ejemplo PLR-001). Mínimo 3 caracteres y no se repite.
+    @Column(unique = true, length = 50)
+    private String codigo;
+
     @Column(nullable = false, length = 100)
     private String nombre;
 
-    @Column(length = 300)
+    @Column(length = 500)
     private String descripcion;
 
     // Precio original en pesos chilenos, sin decimales.
@@ -32,6 +36,13 @@ public class Producto {
     // 0 significa que el producto no está en oferta.
     @Column(nullable = false)
     private int descuentoPorcentaje;
+
+    // Unidades disponibles. Cada compra las descuenta.
+    @Column(nullable = false)
+    private int stock;
+
+    // Opcional: cuando el stock llega a este número o menos, el panel muestra una alerta.
+    private Integer stockCritico;
 
     // Ruta de la imagen. El archivo vive en la carpeta public/img del frontend.
     @Column(length = 200)
@@ -109,5 +120,34 @@ public class Producto {
 
     public void setCategoria(Categoria categoria) {
         this.categoria = categoria;
+    }
+
+    public String getCodigo() {
+        return codigo;
+    }
+
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public void setStock(int stock) {
+        this.stock = stock;
+    }
+
+    public Integer getStockCritico() {
+        return stockCritico;
+    }
+
+    public void setStockCritico(Integer stockCritico) {
+        this.stockCritico = stockCritico;
+    }
+
+    // true si el producto tiene stock crítico definido y ya llegó a ese número o menos.
+    public boolean isStockBajo() {
+        return stockCritico != null && stock <= stockCritico;
     }
 }

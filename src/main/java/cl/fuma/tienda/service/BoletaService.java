@@ -99,6 +99,8 @@ public class BoletaService {
         int subtotal = 0;
         for (ItemSolicitud item : solicitud.getItems()) {
             Producto producto = productoService.buscarPorId(item.getIdProducto());
+            // Se descuenta el stock; si no alcanza se lanza un error y @Transactional deshace todo.
+            productoService.descontarStock(producto, item.getCantidad());
             int precioUnitario = Precios.calcularPrecioFinal(producto.getPrecio(), producto.getDescuentoPorcentaje());
             boleta.agregarDetalle(new DetalleBoleta(producto, item.getCantidad(), precioUnitario));
             subtotal += precioUnitario * item.getCantidad();

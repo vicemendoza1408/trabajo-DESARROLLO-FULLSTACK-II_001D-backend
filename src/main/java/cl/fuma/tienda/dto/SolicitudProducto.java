@@ -5,11 +5,15 @@ package cl.fuma.tienda.dto;
 // DTO = objeto que solo transporta datos entre el frontend y el backend.
 public class SolicitudProducto {
 
+    private String codigo;
     private String nombre;
     private String descripcion;
     private int precio;
     private int descuentoPorcentaje;
     private String imagen;
+    // Integer (y no int) para distinguir "no lo enviaron" (null) de un 0.
+    private Integer stock;
+    private Integer stockCritico;
     // Id de la categoría, por ejemplo "poleras".
     private String idCategoria;
 
@@ -59,5 +63,29 @@ public class SolicitudProducto {
 
     public void setIdCategoria(String idCategoria) {
         this.idCategoria = idCategoria;
+    }
+
+    public String getCodigo() {
+        return codigo;
+    }
+
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public Integer getStock() {
+        return stock;
+    }
+
+    public void setStock(Integer stock) {
+        this.stock = stock;
+    }
+
+    public Integer getStockCritico() {
+        return stockCritico;
+    }
+
+    public void setStockCritico(Integer stockCritico) {
+        this.stockCritico = stockCritico;
     }
 }

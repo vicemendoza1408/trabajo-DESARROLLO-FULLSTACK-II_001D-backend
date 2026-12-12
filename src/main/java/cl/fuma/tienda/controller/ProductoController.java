@@ -34,6 +34,16 @@ public class ProductoController {
         this.productoService = productoService;
     }
 
+    // GET /api/v1/productos/stock-critico -> productos con stock igual o menor a su stock crítico.
+    // Va antes de /{id} para que "stock-critico" no se lea como un id.
+    @GetMapping("/stock-critico")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Lista los productos con stock crítico (administrador y vendedor)")
+    @ApiResponse(responseCode = "200", description = "Productos con stock crítico")
+    public List<ProductoRespuesta> listarStockCritico() {
+        return productoService.listarStockBajo().stream().map(ProductoRespuesta::desde).toList();
+    }
+
     // GET /api/v1/productos                      -> todos
     // GET /api/v1/productos?idCategoria=poleras  -> solo los de esa categoría
     // GET /api/v1/productos?ofertas=true         -> solo los que tienen descuento

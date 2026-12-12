@@ -71,6 +71,9 @@ public class ConfiguracionSeguridad {
                         // Mantenedor de usuarios: solo el administrador.
                         .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
 
+                        // Alerta de stock crítico: administrador y vendedor (va antes de la regla pública de productos).
+                        .requestMatchers(HttpMethod.GET, "/api/v1/productos/stock-critico").hasAnyRole("ADMIN", "VENDEDOR")
+
                         // La tienda se puede mirar sin iniciar sesión.
                         .requestMatchers(HttpMethod.GET, "/api/v1/categorias/**", "/api/v1/productos/**").permitAll()
 

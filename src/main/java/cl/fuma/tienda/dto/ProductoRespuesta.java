@@ -8,22 +8,30 @@ import cl.fuma.tienda.model.Producto;
 // Un "record" es una clase de solo datos: Java crea solo el constructor y los getters.
 public record ProductoRespuesta(
         Long id,
+        String codigo,
         String nombre,
         String descripcion,
         int precio,
         int descuentoPorcentaje,
         String idCategoria,
-        String imagen) {
+        String imagen,
+        int stock,
+        Integer stockCritico,
+        boolean stockBajo) {
 
     // Convierte la entidad Producto (tabla) en la respuesta que se envía.
     public static ProductoRespuesta desde(Producto producto) {
         return new ProductoRespuesta(
                 producto.getId(),
+                producto.getCodigo(),
                 producto.getNombre(),
                 producto.getDescripcion(),
                 producto.getPrecio(),
                 producto.getDescuentoPorcentaje(),
                 producto.getCategoria().getId(),
-                producto.getImagen());
+                producto.getImagen(),
+                producto.getStock(),
+                producto.getStockCritico(),
+                producto.isStockBajo());
     }
 }

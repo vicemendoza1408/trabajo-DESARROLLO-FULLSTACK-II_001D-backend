@@ -57,7 +57,7 @@ public class ProductoService {
 
     @Transactional
     public Producto crear(SolicitudProducto solicitud) {
-        validar(solicitud);
+        validar(solicitud, null);
         Producto producto = new Producto();
         copiarDatos(solicitud, producto);
         return productoRepository.save(producto);
@@ -66,7 +66,7 @@ public class ProductoService {
     @Transactional
     public Producto actualizar(Long id, SolicitudProducto solicitud) {
         Producto producto = buscarPorId(id);
-        validar(solicitud);
+        validar(solicitud, id);
         copiarDatos(solicitud, producto);
         return productoRepository.save(producto);
     }
@@ -85,16 +85,37 @@ public class ProductoService {
 
     // ---------- Métodos privados de apoyo ----------
 
-    // Reglas: nombre obligatorio, precio entero mayor que 0, descuento entre 0 y 100 y categoría existente.
+    // Reglas del enunciado: código obligatorio (mínimo 3, sin repetir), nombre obligatorio (máximo 100),
+    // descripción opcional (máximo 500), precio mayor o igual a 0 (0 = producto gratis), stock entero >= 0,
+    // stock crítico opcional >= 0, descuento entre 0 y 100 y categoría existente.
     // Junta todos los errores en un mapa (campo -> mensaje) y los lanza juntos, igual que el frontend.
-    private void validar(SolicitudProducto solicitud) {
+    private void validar(SolicitudProducto solicitud, Long idActual) {
         Map<String, String> errores = new HashMap<>();
 
+        String codigo = solicitud.getCodigo() == null ? "" : solicitud.getCodigo().trim();
+        if (codigo.length() < 3) {
+            errores.put("codigo", "El código debe tener al menos 3 caracteres.");
+        } else {
+            productoRepository.findByCodigoIgnoreCase(codigo)
+                    .filter(otro -> !otro.getId().equals(idActual))
+                    .ifPresent(otro -> errores.put("codigo", "Ya existe un producto con ese código."));
+        }
         if (solicitud.getNombre() == null || solicitud.getNombre().isBlank()) {
             errores.put("nombre", "Ingresa el nombre del producto.");
+        } else if (solicitud.getNombre().trim().length() > 100) {
+            errores.put("nombre", "El nombre puede tener como máximo 100 caracteres.");
         }
-        if (solicitud.getPrecio() <= 0) {
-            errores.put("precio", "El precio debe ser un número entero mayor que 0.");
+        if (solicitud.getDescripcion() != null && solicitud.getDescripcion().length() > 500) {
+            errores.put("descripcion", "La descripción puede tener como máximo 500 caracteres.");
+        }
+        if (solicitud.getPrecio() < 0) {
+            errores.put("precio", "El precio debe ser un número mayor o igual a 0.");
+        }
+        if (solicitud.getStock() == null || solicitud.getStock() < 0) {
+            errores.put("stock", "El stock debe ser un número entero mayor o igual a 0.");
+        }
+        if (solicitud.getStockCritico() != null && solicitud.getStockCritico() < 0) {
+            errores.put("stockCritico", "El stock crítico debe ser un número entero mayor o igual a 0.");
         }
         if (solicitud.getDescuentoPorcentaje() < 0 || solicitud.getDescuentoPorcentaje() > 100) {
             errores.put("descuentoPorcentaje", "El descuento debe ser un número entero entre 0 y 100.");
@@ -112,6 +133,7 @@ public class ProductoService {
     // así que aquí la categoría ya se sabe que existe.
     private void copiarDatos(SolicitudProducto solicitud, Producto producto) {
         Categoria categoria = categoriaService.buscarPorId(solicitud.getIdCategoria());
+        producto.setCodigo(solicitud.getCodigo().trim().toUpperCase());
         producto.setNombre(solicitud.getNombre().trim());
         producto.setDescripcion(solicitud.getDescripcion());
         producto.setPrecio(solicitud.getPrecio());
@@ -120,5 +142,23 @@ public class ProductoService {
                 ? IMAGEN_POR_DEFECTO
                 : solicitud.getImagen());
         producto.setCategoria(categoria);
+        producto.setStock(solicitud.getStock());
+        producto.setStockCritico(solicitud.getStockCritico());
+    }
+
+    // ---------- Inventario ----------
+
+    // Productos con stock crítico (para la alerta del panel de administración).
+    public List<Producto> listarStockBajo() {
+        return productoRepository.findAll().stream().filter(Producto::isStockBajo).toList();
+    }
+
+    // Descuenta unidades al vender. Si no alcanza, lanza un error y la compra no se realiza.
+    public void descontarStock(Producto producto, int cantidad) {
+        if (producto.getStock() < cantidad) {
+            throw new DatosInvalidosException(java.util.Map.of("items",
+                    "No hay stock suficiente de \"" + producto.getNombre() + "\" (quedan " + producto.getStock() + ")."));
+        }
+        producto.setStock(producto.getStock() - cantidad);
     }
 }

@@ -16,4 +16,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     // "findByDescuentoPorcentajeGreaterThan" -> productos con descuento mayor que el número dado.
     // Con 0 devuelve las ofertas (los productos con algún descuento).
     List<Producto> findByDescuentoPorcentajeGreaterThan(int descuento);
+
+    // Para que el código del producto no se repita.
+    java.util.Optional<Producto> findByCodigoIgnoreCase(String codigo);
 }
