@@ -68,6 +68,10 @@ public class ConfiguracionSeguridad {
                         // Iniciar sesión y registrarse es público. Renovar el token y /me exigen estar autenticado (regla final).
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/registro").permitAll()
 
+                        // Formulario de contacto: enviar es público; leer y gestionar mensajes, solo el administrador.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/contacto").permitAll()
+                        .requestMatchers("/api/v1/contacto/**").hasRole("ADMIN")
+
                         // Mantenedor de usuarios: solo el administrador.
                         .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
 
