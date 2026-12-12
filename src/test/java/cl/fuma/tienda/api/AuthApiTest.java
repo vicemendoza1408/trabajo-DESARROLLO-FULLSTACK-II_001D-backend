@@ -27,10 +27,10 @@ class AuthApiTest extends BaseApiTest {
     void loginCorrectoEntregaTokenYDatosDelUsuarioSinLaContrasena() throws Exception {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("admin@fuma.cl", "admin123")))
+                        .content(loginJson("admin@duoc.cl", "admin123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
-                .andExpect(jsonPath("$.usuario.correo").value("admin@fuma.cl"))
+                .andExpect(jsonPath("$.usuario.correo").value("admin@duoc.cl"))
                 .andExpect(jsonPath("$.usuario.rol").value("ADMIN"))
                 .andExpect(jsonPath("$.usuario.contrasena").doesNotExist());
     }
@@ -38,11 +38,11 @@ class AuthApiTest extends BaseApiTest {
     @Test
     void cadaUsuarioDePruebaRecibeSuRol() throws Exception {
         mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("vendedor@fuma.cl", "vendedor123")))
+                        .content(loginJson("vendedor@duoc.cl", "vende123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.rol").value("VENDEDOR"));
         mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("cliente@fuma.cl", "cliente123")))
+                        .content(loginJson("cliente@gmail.com", "cliente123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.rol").value("CLIENTE"));
     }
@@ -51,7 +51,7 @@ class AuthApiTest extends BaseApiTest {
     void loginConContrasenaIncorrectaDa401() throws Exception {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("admin@fuma.cl", "contrasena-mala")))
+                        .content(loginJson("admin@duoc.cl", "mala1234")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.estado").value(401));
     }
@@ -60,7 +60,7 @@ class AuthApiTest extends BaseApiTest {
     void loginConUnCorreoQueNoExisteDa401() throws Exception {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("nadie@fuma.cl", "admin123")))
+                        .content(loginJson("nadie@gmail.com", "admin123")))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -75,10 +75,21 @@ class AuthApiTest extends BaseApiTest {
     }
 
     @Test
+    void loginAplicaLasReglasDelEnunciado() throws Exception {
+        // Dominio no permitido y contraseña de más de 10 caracteres.
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("admin@hotmail.com", "contrasena-larga")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.correo").exists())
+                .andExpect(jsonPath("$.errores.contrasena").exists());
+    }
+
+    @Test
     void meEntregaElUsuarioDuenoDelToken() throws Exception {
         mockMvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(tokenCliente())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.correo").value("cliente@fuma.cl"))
+                .andExpect(jsonPath("$.correo").value("cliente@gmail.com"))
                 .andExpect(jsonPath("$.rol").value("CLIENTE"));
     }
 
@@ -116,7 +127,7 @@ class AuthApiTest extends BaseApiTest {
     @Test
     void unTokenVencidoDa401() throws Exception {
         // Mismo secreto que el servidor, pero con duración negativa: el token nace vencido.
-        Usuario admin = new Usuario("Administrador", "admin@fuma.cl", "hash", "1", "x", Rol.ADMIN);
+        Usuario admin = new Usuario("Administrador", "admin@duoc.cl", "hash", "1", "x", Rol.ADMIN);
         String tokenVencido = new JwtServicio(secretoJwt, -1).generarToken(admin);
 
         mockMvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(tokenVencido)))
@@ -125,7 +136,7 @@ class AuthApiTest extends BaseApiTest {
 
     @Test
     void unTokenFirmadoConOtraClaveDa401() throws Exception {
-        Usuario admin = new Usuario("Administrador", "admin@fuma.cl", "hash", "1", "x", Rol.ADMIN);
+        Usuario admin = new Usuario("Administrador", "admin@duoc.cl", "hash", "1", "x", Rol.ADMIN);
         String tokenFalsificado = new JwtServicio("otra-clave-distinta-con-mas-de-32-caracteres-9876", 30)
                 .generarToken(admin);
 

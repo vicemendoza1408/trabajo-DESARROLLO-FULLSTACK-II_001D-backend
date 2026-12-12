@@ -67,7 +67,7 @@ class BoletaApiTest extends BaseApiTest {
     @Test
     void unaCompraSinProductosDa400() throws Exception {
         String sinItems = """
-                {"nombre":"Cliente Demo","correo":"cliente@fuma.cl","telefono":"912345678",
+                {"nombre":"Cliente Demo","correo":"cliente@gmail.com","telefono":"912345678",
                  "opcionEntrega":"retiro","numeroTarjeta":"4111111111111111","items":[]}
                 """;
 
@@ -176,5 +176,26 @@ class BoletaApiTest extends BaseApiTest {
     void unaBoletaQueNoExisteDa404() throws Exception {
         mockMvc.perform(get("/api/v1/boletas/999999").header("Authorization", bearer(tokenAdmin())))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void comprarDescuentaElStockDelProducto() throws Exception {
+        int antes = leerEntero(mockMvc.perform(get("/api/v1/productos/3"))
+                .andReturn().getResponse().getContentAsString(), "$.stock");
+
+        comprar(tokenCliente(), 3, 2, "retiro");
+
+        mockMvc.perform(get("/api/v1/productos/3"))
+                .andExpect(jsonPath("$.stock").value(antes - 2));
+    }
+
+    @Test
+    void noSePuedeComprarMasQueElStockDisponible() throws Exception {
+        mockMvc.perform(post("/api/v1/boletas")
+                        .header("Authorization", bearer(tokenCliente()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(compraJson(6, 999, "retiro", TARJETA_VALIDA)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.items").exists());
     }
 }

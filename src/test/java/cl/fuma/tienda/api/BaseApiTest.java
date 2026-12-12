@@ -36,15 +36,15 @@ abstract class BaseApiTest {
     }
 
     protected String tokenAdmin() throws Exception {
-        return token("admin@fuma.cl", "admin123");
+        return token("admin@duoc.cl", "admin123");
     }
 
     protected String tokenVendedor() throws Exception {
-        return token("vendedor@fuma.cl", "vendedor123");
+        return token("vendedor@duoc.cl", "vende123");
     }
 
     protected String tokenCliente() throws Exception {
-        return token("cliente@fuma.cl", "cliente123");
+        return token("cliente@gmail.com", "cliente123");
     }
 
     // Valor del encabezado Authorization para un token.
@@ -52,18 +52,18 @@ abstract class BaseApiTest {
         return "Bearer " + token;
     }
 
-    // JSON de un producto válido para crear o editar.
+    // JSON de un producto válido para crear o editar. El código sale del nombre para que no se repita.
     protected String productoJson(String nombre, int precio) {
         return """
-                {"nombre":"%s","descripcion":"Producto de prueba","precio":%d,
-                 "descuentoPorcentaje":0,"idCategoria":"accesorios"}
-                """.formatted(nombre, precio);
+                {"codigo":"TST-%d","nombre":"%s","descripcion":"Producto de prueba","precio":%d,
+                 "descuentoPorcentaje":0,"idCategoria":"accesorios","stock":10,"stockCritico":2}
+                """.formatted(Math.abs(nombre.hashCode()), nombre, precio);
     }
 
     // JSON de una compra de un solo producto. La dirección solo se usa con "despacho".
     protected String compraJson(int idProducto, int cantidad, String opcionEntrega, String tarjeta) {
         return """
-                {"nombre":"Cliente Demo","correo":"cliente@fuma.cl","telefono":"912345678",
+                {"nombre":"Cliente Demo","correo":"cliente@gmail.com","telefono":"912345678",
                  "opcionEntrega":"%s","direccion":"Calle Falsa 123","numeroTarjeta":"%s",
                  "items":[{"idProducto":%d,"cantidad":%d}]}
                 """.formatted(opcionEntrega, tarjeta, idProducto, cantidad);

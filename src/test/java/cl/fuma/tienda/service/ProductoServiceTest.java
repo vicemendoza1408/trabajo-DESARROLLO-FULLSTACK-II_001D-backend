@@ -40,6 +40,9 @@ class ProductoServiceTest {
 
     private SolicitudProducto solicitudValida() {
         SolicitudProducto solicitud = new SolicitudProducto();
+        solicitud.setCodigo(" acc-001 ");
+        solicitud.setStock(12);
+        solicitud.setStockCritico(3);
         solicitud.setNombre("  Gorro de lana  ");
         solicitud.setDescripcion("Gorro tejido");
         solicitud.setPrecio(6990);
@@ -81,7 +84,7 @@ class ProductoServiceTest {
     void crearConVariosDatosInvalidosJuntaTodosLosErroresYNoGuarda() {
         SolicitudProducto solicitud = new SolicitudProducto();
         solicitud.setNombre("");
-        solicitud.setPrecio(0);
+        solicitud.setPrecio(-1);
         solicitud.setDescuentoPorcentaje(150);
         solicitud.setIdCategoria("no-existe"); // el mock responde false para una categoría desconocida
 
@@ -92,7 +95,69 @@ class ProductoServiceTest {
         assertTrue(error.getErrores().containsKey("precio"));
         assertTrue(error.getErrores().containsKey("descuentoPorcentaje"));
         assertTrue(error.getErrores().containsKey("idCategoria"));
+        assertTrue(error.getErrores().containsKey("codigo"));
+        assertTrue(error.getErrores().containsKey("stock"));
         verify(productoRepository, never()).save(any());
+    }
+
+    @Test
+    void crearGuardaCodigoEnMayusculaStockYStockCritico() {
+        when(categoriaService.existe("accesorios")).thenReturn(true);
+        when(categoriaService.buscarPorId("accesorios")).thenReturn(new Categoria("accesorios", "Accesorios", ""));
+        when(productoRepository.findByCodigoIgnoreCase("acc-001")).thenReturn(Optional.empty());
+        when(productoRepository.save(any(Producto.class))).thenAnswer(llamada -> llamada.getArgument(0));
+
+        Producto creado = productoService.crear(solicitudValida());
+
+        assertEquals("ACC-001", creado.getCodigo());
+        assertEquals(12, creado.getStock());
+        assertEquals(3, creado.getStockCritico());
+    }
+
+    @Test
+    void precioCeroEsValidoPeroStockCriticoNegativoYCodigoRepetidoNo() {
+        Producto otro = new Producto();
+        otro.setId(5L);
+        when(categoriaService.existe("accesorios")).thenReturn(true);
+        when(productoRepository.findByCodigoIgnoreCase("acc-001")).thenReturn(Optional.of(otro));
+        SolicitudProducto solicitud = solicitudValida();
+        solicitud.setPrecio(0);
+        solicitud.setStockCritico(-1);
+
+        DatosInvalidosException error =
+                assertThrows(DatosInvalidosException.class, () -> productoService.crear(solicitud));
+
+        assertTrue(error.getErrores().containsKey("codigo"));
+        assertTrue(error.getErrores().containsKey("stockCritico"));
+        assertTrue(!error.getErrores().containsKey("precio"));
+    }
+
+    @Test
+    void descontarStockRestaYFallaSiNoAlcanza() {
+        Producto producto = new Producto();
+        producto.setNombre("Gorro");
+        producto.setStock(3);
+
+        productoService.descontarStock(producto, 2);
+        assertEquals(1, producto.getStock());
+
+        assertThrows(DatosInvalidosException.class, () -> productoService.descontarStock(producto, 2));
+        assertEquals(1, producto.getStock());
+    }
+
+    @Test
+    void stockBajoSoloCuandoLlegaAlStockCritico() {
+        Producto conAlerta = new Producto();
+        conAlerta.setStock(2);
+        conAlerta.setStockCritico(2);
+        Producto sinCritico = new Producto();
+        sinCritico.setStock(0);
+        Producto conStock = new Producto();
+        conStock.setStock(9);
+        conStock.setStockCritico(2);
+        when(productoRepository.findAll()).thenReturn(java.util.List.of(conAlerta, sinCritico, conStock));
+
+        assertEquals(java.util.List.of(conAlerta), productoService.listarStockBajo());
     }
 
     @Test

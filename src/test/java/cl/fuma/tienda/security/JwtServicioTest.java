@@ -16,7 +16,7 @@ class JwtServicioTest {
     private static final String OTRO_SECRETO = "otra-clave-distinta-con-mas-de-32-caracteres-9876";
 
     private final JwtServicio servicio = new JwtServicio(SECRETO, 30);
-    private final Usuario usuario = new Usuario("Administrador", "admin@fuma.cl", "hash", "987654321", "Local 1", Rol.ADMIN);
+    private final Usuario usuario = new Usuario("Administrador", "admin@duoc.cl", "hash", "987654321", "Local 1", Rol.ADMIN);
 
     @Test
     void elTokenTieneTresPartesSeparadasPorPuntos() {
@@ -31,7 +31,7 @@ class JwtServicioTest {
 
         Claims datos = servicio.leerToken(token);
 
-        assertEquals("admin@fuma.cl", datos.getSubject());
+        assertEquals("admin@duoc.cl", datos.getSubject());
         assertEquals("ADMIN", datos.get("rol", String.class));
     }
 

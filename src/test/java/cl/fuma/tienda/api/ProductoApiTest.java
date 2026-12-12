@@ -186,4 +186,23 @@ class ProductoApiTest extends BaseApiTest {
         mockMvc.perform(get("/api/v1/productos").header("Authorization", bearer(tokenVendedor())))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void stockCriticoLoVenAdminYVendedorPeroNoElPublico() throws Exception {
+        mockMvc.perform(get("/api/v1/productos/stock-critico"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/productos/stock-critico").header("Authorization", bearer(tokenCliente())))
+                .andExpect(status().isForbidden());
+        // El gorro de lana parte con 4 unidades y stock crítico 5.
+        mockMvc.perform(get("/api/v1/productos/stock-critico").header("Authorization", bearer(tokenVendedor())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.codigo == 'ACC-001')].stockBajo").value(true));
+    }
+
+    @Test
+    void elDetalleIncluyeCodigoYStock() throws Exception {
+        mockMvc.perform(get("/api/v1/productos/1"))
+                .andExpect(jsonPath("$.codigo").value("PLN-001"))
+                .andExpect(jsonPath("$.stock").isNumber());
+    }
 }

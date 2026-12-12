@@ -48,6 +48,7 @@ class BoletaServiceTest {
         Producto producto = new Producto("Polerón gris básico", "Polerón liso", 24990, 20, "/img/x.jpg",
                 new Categoria("polerones", "Polerones", ""));
         producto.setId(1L);
+        producto.setStock(10);
         return producto;
     }
 
