@@ -1,6 +1,10 @@
 # Fuma · Backend
 
-Backend de la tienda online Fuma, para la Evaluación Parcial 3 de DSY1104 (Desarrollo Fullstack II). Es una API REST hecha con Spring Boot que guarda los datos en MySQL. El frontend (React) está en otro repositorio.
+Backend de la tienda online Fuma para DSY1104 (Desarrollo Fullstack II), actualizado para la Evaluación Final Transversal. Es una API REST hecha con Spring Boot que guarda los datos en MySQL. El frontend (React) está en otro repositorio.
+
+**Integrantes:** Vicente Mendoza (usuarios, registro y seguridad) · Isai Sepúlveda (inventario, login y pruebas) · Martín Mariñán (contacto y documentación).
+
+**Documentos de la entrega:** [Especificación OpenAPI](docs/openapi.json) · Swagger en `http://localhost:8080/swagger-ui/index.html`.
 
 ## Repositorios del proyecto
 | Repositorio | Contenido | Enlace |
@@ -46,7 +50,7 @@ USE fuma_db;
 SHOW TABLES;
 SELECT id, nombre, precio, descuento_porcentaje, id_categoria FROM producto;
 ```
-Deben aparecer 5 tablas (`categoria`, `producto`, `usuario`, `boleta`, `detalle_boleta`) y 8 productos.
+Deben aparecer 6 tablas (`categoria`, `producto`, `usuario`, `boleta`, `detalle_boleta`, `mensaje_contacto`) y 8 productos.
 Además, `SELECT correo, rol, contrasena FROM usuario;` muestra 3 usuarios con la contraseña cifrada (empieza con `$2a$`).
 
 ## Modelo de datos
@@ -87,8 +91,10 @@ Los controladores solo reciben la petición y llaman a un servicio; las reglas v
 | Servicio | Qué hace |
 |---|---|
 | `CategoriaService` | Lista categorías y busca una por id |
-| `ProductoService` | Lista el catálogo (todos, por categoría u ofertas); crea, edita y elimina productos con validación. No permite eliminar un producto que ya tiene ventas |
-| `AuthService` | Inicio de sesión: busca al usuario por correo y compara la contraseña con el hash BCrypt |
+| `ProductoService` | Lista el catálogo (todos, por categoría u ofertas); crea, edita y elimina productos con validación (código único, stock y stock crítico). Descuenta stock al vender y lista los productos con stock crítico. No permite eliminar un producto que ya tiene ventas |
+| `AuthService` | Inicio de sesión: aplica las reglas del enunciado (dominios permitidos, contraseña de 4 a 10), busca al usuario por correo y compara la contraseña con el hash BCrypt |
+| `UsuarioService` | Registro de clientes y mantenedor de usuarios: valida RUN (módulo 11), correo, largos, región, comuna y rol; no repite RUN ni correo; no deja eliminarse a sí mismo ni a quien tiene compras |
+| `ContactoService` | Guarda los mensajes del formulario de contacto y permite al administrador marcarlos como leídos o eliminarlos |
 | `BoletaService` | Crea la compra: valida los datos, simula el pago (rechaza tarjetas que empiezan con `0000` y nunca guarda el número), toma los precios de la base de datos, calcula subtotal, envío ($3.990 con despacho) y total, y guarda la boleta con sus detalles. Además, un cliente solo puede ver sus propias boletas |
 
 Los cálculos de precios (`util/Precios.java`) y las validaciones son los mismos que ya tenía el frontend en `utils/precios.js` y `utils/validaciones.js`, ahora ejecutados en el servidor.
@@ -99,6 +105,7 @@ Todas las rutas empiezan con `/api/v1`. La documentación interactiva (Swagger) 
 
 | Método | Ruta | Quién puede usarlo | Descripción | Respuestas |
 |---|---|---|---|---|
+| POST | `/api/v1/auth/registro` | Público | Registra un cliente y entrega su token | 201, 400 |
 | POST | `/api/v1/auth/login` | Público | Inicia sesión y entrega el token JWT | 200, 400, 401 |
 | POST | `/api/v1/auth/refresh` | Con sesión | Renueva el token (aún vigente) | 200, 401 |
 | GET | `/api/v1/auth/me` | Con sesión | Datos del usuario dueño del token | 200, 401 |
@@ -106,12 +113,24 @@ Todas las rutas empiezan con `/api/v1`. La documentación interactiva (Swagger) 
 | GET | `/api/v1/categorias/{id}` | Público | Detalle de una categoría | 200, 404 |
 | GET | `/api/v1/productos` | Público | Lista productos (`?idCategoria=poleras` o `?ofertas=true`) | 200 |
 | GET | `/api/v1/productos/{id}` | Público | Detalle de un producto | 200, 404 |
+| GET | `/api/v1/productos/stock-critico` | ADMIN, VENDEDOR | Productos con stock crítico | 200, 401, 403 |
 | POST | `/api/v1/productos` | ADMIN | Crea un producto | 201, 400, 401, 403 |
 | PUT | `/api/v1/productos/{id}` | ADMIN | Actualiza un producto | 200, 400, 401, 403, 404 |
 | DELETE | `/api/v1/productos/{id}` | ADMIN | Elimina un producto (no si ya tiene ventas) | 204, 400, 401, 403, 404 |
 | POST | `/api/v1/boletas` | CLIENTE, ADMIN | Realiza una compra y genera la boleta | 201, 400, 401, 402, 403 |
 | GET | `/api/v1/boletas` | ADMIN, VENDEDOR | Lista las boletas | 200, 401, 403 |
+| GET | `/api/v1/boletas/mias` | Con sesión | Historial de compras del usuario | 200, 401 |
 | GET | `/api/v1/boletas/{id}` | ADMIN, VENDEDOR; CLIENTE solo la suya | Detalle de una boleta | 200, 401, 403, 404 |
+| GET | `/api/v1/usuarios` | ADMIN | Lista los usuarios | 200, 401, 403 |
+| GET | `/api/v1/usuarios/{id}` | ADMIN | Detalle de un usuario | 200, 401, 403, 404 |
+| POST | `/api/v1/usuarios` | ADMIN | Crea un usuario con cualquier rol | 201, 400, 401, 403 |
+| PUT | `/api/v1/usuarios/{id}` | ADMIN | Actualiza un usuario (contraseña vacía = no cambiarla) | 200, 400, 401, 403, 404 |
+| DELETE | `/api/v1/usuarios/{id}` | ADMIN | Elimina un usuario (no a sí mismo ni con compras) | 204, 400, 401, 403, 404 |
+| POST | `/api/v1/contacto` | Público | Envía un mensaje de contacto | 201, 400 |
+| GET | `/api/v1/contacto` | ADMIN | Bandeja de mensajes | 200, 401, 403 |
+| GET | `/api/v1/contacto/no-leidos` | ADMIN | Cantidad de mensajes sin leer | 200, 401, 403 |
+| PATCH | `/api/v1/contacto/{id}?leido=true` | ADMIN | Marca un mensaje como leído o no leído | 200, 401, 403, 404 |
+| DELETE | `/api/v1/contacto/{id}` | ADMIN | Elimina un mensaje | 204, 401, 403, 404 |
 
 Errores: el backend responde con un JSON `{ "estado", "mensaje", "errores" }`. Los códigos usados son
 400 (datos inválidos), 401 (sin sesión o credenciales incorrectas), 402 (pago rechazado),
@@ -132,11 +151,12 @@ Errores: el backend responde con un JSON `{ "estado", "mensaje", "errores" }`. L
 
 | Acción | Público | CLIENTE | VENDEDOR | ADMIN |
 |---|:-:|:-:|:-:|:-:|
-| Ver categorías y productos | sí | sí | sí | sí |
+| Ver categorías y productos, registrarse y enviar contacto | sí | sí | sí | sí |
 | Comprar | no | sí | no | sí |
 | Ver sus propias boletas | no | sí | sí | sí |
 | Ver la lista y el detalle de todas las boletas | no | no | sí | sí |
-| Crear, editar y eliminar productos | no | no | no | sí |
+| Ver productos con stock crítico | no | no | sí | sí |
+| Crear, editar y eliminar productos y usuarios; leer mensajes de contacto | no | no | no | sí |
 
 **Usuarios de prueba** (se crean solos al arrancar; las contraseñas se guardan cifradas con BCrypt):
 
@@ -162,7 +182,8 @@ La clave con la que se firman los tokens y su duración se configuran en `applic
 hace peticiones permitidas y prohibidas, y compara el código HTTP obtenido con el esperado (crea 2 boletas de prueba).
 
 ## Pruebas automáticas
-Se ejecutan con `mvn test` (o desde IntelliJ: clic derecho en `src/test/java` → Run Tests). Son 76 pruebas con JUnit 5, Mockito y MockMvc.
+Se ejecutan con `mvn test` (o desde IntelliJ: clic derecho en `src/test/java` → Run Tests). Son 117 pruebas con JUnit 5, Mockito y MockMvc (todas aprobadas).
+La cobertura la mide **JaCoCo** al correr `mvn test`: informe en `target/site/jacoco/index.html` (96,7 % de líneas y 90,2 % de ramas).
 Las de integración usan **H2**, una base de datos en memoria (perfil `test`, archivo `src/test/resources/application-test.properties`),
 así que no tocan la base MySQL real y no dejan datos de prueba.
 
@@ -170,9 +191,15 @@ así que no tocan la base MySQL real y no dejan datos de prueba.
 |---|---|---|
 | `PreciosTest` | Unitaria | Precio con descuento (con redondeo) y costo de envío |
 | `JwtServicioTest` | Unitaria | Token válido, vencido, alterado o firmado con otra clave |
-| `ProductoServiceTest` | Unitaria (Mockito) | Validaciones, producto inexistente y no eliminar productos con ventas |
+| `ProductoServiceTest` | Unitaria (Mockito) | Validaciones (código, stock, stock crítico), descuento de stock, producto inexistente y no eliminar productos con ventas |
 | `BoletaServiceTest` | Unitaria (Mockito) | Precios tomados de la base, envío, pago rechazado, validaciones y boletas ajenas |
-| `AuthApiTest` | Integración (MockMvc) | Login, `/auth/me`, renovación y tokens inválidos (401) |
-| `ProductoApiTest` | Integración (MockMvc) | Consulta pública, CRUD del administrador y permisos por rol (401/403) |
-| `BoletaApiTest` | Integración (MockMvc) | Compra completa, códigos 400/402/404 y permisos de lectura por rol |
+| `AuthApiTest` | Integración (MockMvc) | Login con las reglas del enunciado, `/auth/me`, renovación y tokens inválidos (401) |
+| `ProductoApiTest` | Integración (MockMvc) | Consulta pública, CRUD del administrador, stock crítico y permisos por rol (401/403) |
+| `BoletaApiTest` | Integración (MockMvc) | Compra completa, descuento de stock, códigos 400/402/404 y permisos de lectura por rol |
+| `ValidadoresTest` | Unitaria | RUN con dígito verificador (incluye K y 0) y dominios de correo permitidos |
+| `UsuarioServiceTest` | Unitaria (Mockito) | Registro, validaciones, RUN/correo repetidos, contraseña al editar y reglas para eliminar |
+| `ContactoServiceTest` | Unitaria (Mockito) | Validación y guardado de mensajes |
+| `UsuarioApiTest` | Integración (MockMvc) | Registro, CRUD de usuarios, permisos por rol y `/boletas/mias` |
+| `ContactoApiTest` | Integración (MockMvc) | Envío público y gestión del administrador |
+| `DocumentacionApiTest` | Integración (MockMvc) | Swagger documenta todos los endpoints y genera `openapi.json` |
 
