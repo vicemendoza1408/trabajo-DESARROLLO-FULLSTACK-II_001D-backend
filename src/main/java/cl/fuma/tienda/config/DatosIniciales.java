@@ -38,20 +38,21 @@ public class DatosIniciales implements CommandLineRunner {
     }
 
     // Usuarios de prueba, uno por rol. Las contraseñas se guardan CIFRADAS con BCrypt (nunca en texto plano).
-    //   admin@fuma.cl / admin123       -> ADMIN    (acceso total)
-    //   vendedor@fuma.cl / vendedor123 -> VENDEDOR (solo ve productos y boletas)
-    //   cliente@fuma.cl / cliente123   -> CLIENTE  (solo la tienda)
+    // Correos y contraseñas cumplen las reglas del enunciado (dominios permitidos y 4 a 10 caracteres):
+    //   admin@duoc.cl / admin123        -> ADMIN    (acceso total)
+    //   vendedor@duoc.cl / vende123     -> VENDEDOR (solo ve productos y boletas)
+    //   cliente@gmail.com / cliente123  -> CLIENTE  (solo la tienda)
     private void cargarUsuarios() {
         // Si ya hay usuarios, no se vuelve a cargar nada.
         if (usuarioRepository.count() > 0) {
             return;
         }
 
-        usuarioRepository.save(completar(new Usuario("Administrador", "admin@fuma.cl",
+        usuarioRepository.save(completar(new Usuario("Administrador", "admin@duoc.cl",
                 passwordEncoder.encode("admin123"), "987654321", "Local Fuma 1", Rol.ADMIN), "111111111", "Fuma"));
-        usuarioRepository.save(completar(new Usuario("Vendedor", "vendedor@fuma.cl",
-                passwordEncoder.encode("vendedor123"), "976543210", "Local Fuma 1", Rol.VENDEDOR), "222222222", "Fuma"));
-        usuarioRepository.save(completar(new Usuario("Cliente", "cliente@fuma.cl",
+        usuarioRepository.save(completar(new Usuario("Vendedor", "vendedor@duoc.cl",
+                passwordEncoder.encode("vende123"), "976543210", "Local Fuma 1", Rol.VENDEDOR), "222222222", "Fuma"));
+        usuarioRepository.save(completar(new Usuario("Cliente", "cliente@gmail.com",
                 passwordEncoder.encode("cliente123"), "912345678", "Av. Principal 123", Rol.CLIENTE), "123456785", "Demo"));
     }
 
@@ -81,21 +82,31 @@ public class DatosIniciales implements CommandLineRunner {
                 new Categoria("accesorios", "Accesorios", "Gorros, cinturones y más."));
 
         // Orden de los datos: nombre, descripción, precio, % de descuento, imagen, categoría.
-        productoRepository.save(new Producto("Polerón negro oversize", "Polerón de algodón con capucha.",
-                29990, 0, "/img/poleron-negro.webp", polerones));
-        productoRepository.save(new Producto("Polerón gris básico", "Polerón liso de corte regular.",
-                24990, 20, "/img/poleron-basico-gris.jpg", polerones));
-        productoRepository.save(new Producto("Polera blanca básica", "Algodón 100%, cuello redondo.",
-                9990, 0, "/img/polera-blanca.jpg", poleras));
-        productoRepository.save(new Producto("Polera estampada Fuma", "Estampado frontal en serigrafía.",
-                12990, 15, "/img/polera-estampada-fuma.webp", poleras));
-        productoRepository.save(new Producto("Jeans azul recto", "Corte recto de mezclilla.",
-                32990, 0, "/img/pantalon-azul-recto.webp", pantalones));
-        productoRepository.save(new Producto("Pantalón cargo beige", "Bolsillos laterales y ajuste en tobillo.",
-                27990, 30, "/img/pantalon-cargo.avif", pantalones));
-        productoRepository.save(new Producto("Gorro de lana", "Gorro tejido, talla única.",
-                6990, 0, "/img/gorro-lana.jpg", accesorios));
-        productoRepository.save(new Producto("Cinturón de cuero", "Hebilla metálica, 100 cm.",
-                14990, 10, "/img/cinturon-de-cuero-negro.webp", accesorios));
+        // Después, inventario(...) agrega el código, el stock y el stock crítico.
+        productoRepository.save(inventario(new Producto("Polerón negro oversize", "Polerón de algodón con capucha.",
+                29990, 0, "/img/poleron-negro.webp", polerones), "PLN-001", 40, 5));
+        productoRepository.save(inventario(new Producto("Polerón gris básico", "Polerón liso de corte regular.",
+                24990, 20, "/img/poleron-basico-gris.jpg", polerones), "PLN-002", 25, 5));
+        productoRepository.save(inventario(new Producto("Polera blanca básica", "Algodón 100%, cuello redondo.",
+                9990, 0, "/img/polera-blanca.jpg", poleras), "PLR-001", 60, 10));
+        productoRepository.save(inventario(new Producto("Polera estampada Fuma", "Estampado frontal en serigrafía.",
+                12990, 15, "/img/polera-estampada-fuma.webp", poleras), "PLR-002", 30, 5));
+        productoRepository.save(inventario(new Producto("Jeans azul recto", "Corte recto de mezclilla.",
+                32990, 0, "/img/pantalon-azul-recto.webp", pantalones), "PAN-001", 20, 5));
+        productoRepository.save(inventario(new Producto("Pantalón cargo beige", "Bolsillos laterales y ajuste en tobillo.",
+                27990, 30, "/img/pantalon-cargo.avif", pantalones), "PAN-002", 15, 5));
+        productoRepository.save(inventario(new Producto("Gorro de lana", "Gorro tejido, talla única.",
+                6990, 0, "/img/gorro-lana.jpg", accesorios), "ACC-001", 4, 5));
+        productoRepository.save(inventario(new Producto("Cinturón de cuero", "Hebilla metálica, 100 cm.",
+                14990, 10, "/img/cinturon-de-cuero-negro.webp", accesorios), "ACC-002", 18, 5));
+    }
+
+    // Código, stock y stock crítico de un producto del catálogo inicial.
+    // El gorro de lana parte con stock bajo para que se vea la alerta de stock crítico en el panel.
+    private Producto inventario(Producto producto, String codigo, int stock, int stockCritico) {
+        producto.setCodigo(codigo);
+        producto.setStock(stock);
+        producto.setStockCritico(stockCritico);
+        return producto;
     }
 }

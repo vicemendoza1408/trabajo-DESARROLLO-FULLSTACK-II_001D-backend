@@ -142,9 +142,15 @@ Errores: el backend responde con un JSON `{ "estado", "mensaje", "errores" }`. L
 
 | Rol | Correo | Contraseña |
 |---|---|---|
-| ADMIN | `admin@fuma.cl` | `admin123` |
-| VENDEDOR | `vendedor@fuma.cl` | `vendedor123` |
-| CLIENTE | `cliente@fuma.cl` | `cliente123` |
+| ADMIN | `admin@duoc.cl` | `admin123` |
+| VENDEDOR | `vendedor@duoc.cl` | `vende123` |
+| CLIENTE | `cliente@gmail.com` | `cliente123` |
+
+Los correos y contraseñas cumplen las reglas del enunciado: solo dominios `@duoc.cl`, `@profesor.duoc.cl` y `@gmail.com`,
+y contraseñas de 4 a 10 caracteres (el backend rechaza con 400 un login que no las cumple).
+
+> **Si ya tenías la base `fuma_db` de la Evaluación 3**, bórrala una vez (`DROP DATABASE fuma_db;`) antes de arrancar:
+> así se vuelven a crear los usuarios con los correos nuevos y los productos con código y stock.
 
 **Probar en Swagger:** ejecutar `POST /api/v1/auth/login`, copiar el `token` de la respuesta, presionar **Authorize**
 (arriba a la derecha) y pegarlo. Los endpoints con candado ya usarán ese token.

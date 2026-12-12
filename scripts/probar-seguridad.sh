@@ -32,12 +32,12 @@ prueba() {
 }
 
 PRODUCTO='{"nombre":"Producto de prueba","descripcion":"Solo para probar","precio":10000,"descuentoPorcentaje":0,"idCategoria":"accesorios"}'
-COMPRA='{"nombre":"Cliente Demo","correo":"cliente@fuma.cl","telefono":"912345678","opcionEntrega":"retiro","numeroTarjeta":"4111111111111111","items":[{"idProducto":1,"cantidad":1}]}'
+COMPRA='{"nombre":"Cliente Demo","correo":"cliente@gmail.com","telefono":"912345678","opcionEntrega":"retiro","numeroTarjeta":"4111111111111111","items":[{"idProducto":1,"cantidad":1}]}'
 
 echo "Iniciando sesión con los 3 usuarios de prueba..."
-TOKEN_ADMIN=$(login admin@fuma.cl admin123)
-TOKEN_VENDEDOR=$(login vendedor@fuma.cl vendedor123)
-TOKEN_CLIENTE=$(login cliente@fuma.cl cliente123)
+TOKEN_ADMIN=$(login admin@duoc.cl admin123)
+TOKEN_VENDEDOR=$(login vendedor@duoc.cl vende123)
+TOKEN_CLIENTE=$(login cliente@gmail.com cliente123)
 # Un token JWT siempre empieza con "eyJ". Si no, el login falló.
 if [[ "$TOKEN_ADMIN" != eyJ* ]] || [[ "$TOKEN_VENDEDOR" != eyJ* ]] || [[ "$TOKEN_CLIENTE" != eyJ* ]]; then
   echo "No se pudo iniciar sesión. ¿Está corriendo el backend en http://localhost:8080?"
@@ -45,7 +45,7 @@ if [[ "$TOKEN_ADMIN" != eyJ* ]] || [[ "$TOKEN_VENDEDOR" != eyJ* ]] || [[ "$TOKEN
 fi
 
 echo; echo "Login"
-prueba "Contraseña incorrecta" 401 POST /auth/login "" '{"correo":"admin@fuma.cl","contrasena":"mala"}'
+prueba "Contraseña incorrecta" 401 POST /auth/login "" '{"correo":"admin@duoc.cl","contrasena":"mala1"}'
 prueba "Faltan datos" 400 POST /auth/login "" '{"correo":""}'
 
 echo; echo "Sin sesión (público)"
