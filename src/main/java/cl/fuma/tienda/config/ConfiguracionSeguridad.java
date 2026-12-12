@@ -18,8 +18,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 // Aquí se define QUIÉN puede llamar a CADA endpoint. Es el único lugar donde están las reglas por rol.
 //
-//   Público (sin iniciar sesión): ver categorías y productos, iniciar sesión y la documentación Swagger.
-//   ADMIN: todo (además crea, edita y elimina productos).
+//   Público (sin iniciar sesión): ver categorías y productos, registrarse, iniciar sesión y la documentación Swagger.
+//   ADMIN: todo (además crea, edita y elimina productos y usuarios).
 //   VENDEDOR: solo ver la lista de productos y de boletas, y el detalle.
 //   CLIENTE: la tienda: ver productos y comprar (y ver sus propias boletas).
 @Configuration
@@ -65,8 +65,11 @@ public class ConfiguracionSeguridad {
                         // Documentación Swagger.
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
-                        // Iniciar sesión es público. Renovar el token y /me exigen estar autenticado (regla final).
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        // Iniciar sesión y registrarse es público. Renovar el token y /me exigen estar autenticado (regla final).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/registro").permitAll()
+
+                        // Mantenedor de usuarios: solo el administrador.
+                        .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
 
                         // La tienda se puede mirar sin iniciar sesión.
                         .requestMatchers(HttpMethod.GET, "/api/v1/categorias/**", "/api/v1/productos/**").permitAll()

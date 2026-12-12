@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 
 // Tabla USUARIO. Guarda a quienes pueden iniciar sesión: administrador, vendedor y clientes.
 @Entity
@@ -18,8 +19,15 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // RUN chileno sin puntos ni guion (por ejemplo 12345678K). No puede repetirse.
+    @Column(unique = true, length = 9)
+    private String run;
+
     @Column(nullable = false, length = 100)
     private String nombre;
+
+    @Column(length = 100)
+    private String apellidos;
 
     // El correo es el nombre de usuario para iniciar sesión, por eso no puede repetirse.
     @Column(nullable = false, unique = true, length = 100)
@@ -33,8 +41,18 @@ public class Usuario {
     @Column(length = 20)
     private String telefono;
 
-    @Column(length = 200)
+    @Column(length = 300)
     private String direccion;
+
+    // Región y comuna se eligen de una lista en el frontend (utils/regiones.js).
+    @Column(length = 100)
+    private String region;
+
+    @Column(length = 100)
+    private String comuna;
+
+    // Opcional.
+    private LocalDate fechaNacimiento;
 
     // Se guarda como texto ("ADMIN", "VENDEDOR" o "CLIENTE") para que sea legible en la tabla.
     @Enumerated(EnumType.STRING)
@@ -108,5 +126,45 @@ public class Usuario {
 
     public void setRol(Rol rol) {
         this.rol = rol;
+    }
+
+    public String getRun() {
+        return run;
+    }
+
+    public void setRun(String run) {
+        this.run = run;
+    }
+
+    public String getApellidos() {
+        return apellidos;
+    }
+
+    public void setApellidos(String apellidos) {
+        this.apellidos = apellidos;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public void setRegion(String region) {
+        this.region = region;
+    }
+
+    public String getComuna() {
+        return comuna;
+    }
+
+    public void setComuna(String comuna) {
+        this.comuna = comuna;
+    }
+
+    public LocalDate getFechaNacimiento() {
+        return fechaNacimiento;
+    }
+
+    public void setFechaNacimiento(LocalDate fechaNacimiento) {
+        this.fechaNacimiento = fechaNacimiento;
     }
 }

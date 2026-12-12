@@ -15,4 +15,7 @@ public interface BoletaRepository extends JpaRepository<Boleta, Long> {
 
     // Las boletas de un usuario, de la más nueva a la más antigua (mismo desempate por id).
     List<Boleta> findByUsuarioIdOrderByFechaDescIdDesc(Long idUsuario);
+
+    // ¿El usuario tiene compras? Si tiene, no se puede eliminar (se perdería el historial de ventas).
+    boolean existsByUsuarioId(Long idUsuario);
 }

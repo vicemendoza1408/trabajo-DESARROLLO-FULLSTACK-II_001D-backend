@@ -47,12 +47,21 @@ public class DatosIniciales implements CommandLineRunner {
             return;
         }
 
-        usuarioRepository.save(new Usuario("Administrador Fuma", "admin@fuma.cl",
-                passwordEncoder.encode("admin123"), "987654321", "Local Fuma 1", Rol.ADMIN));
-        usuarioRepository.save(new Usuario("Vendedor Fuma", "vendedor@fuma.cl",
-                passwordEncoder.encode("vendedor123"), "976543210", "Local Fuma 1", Rol.VENDEDOR));
-        usuarioRepository.save(new Usuario("Cliente Demo", "cliente@fuma.cl",
-                passwordEncoder.encode("cliente123"), "912345678", "Av. Principal 123", Rol.CLIENTE));
+        usuarioRepository.save(completar(new Usuario("Administrador", "admin@fuma.cl",
+                passwordEncoder.encode("admin123"), "987654321", "Local Fuma 1", Rol.ADMIN), "111111111", "Fuma"));
+        usuarioRepository.save(completar(new Usuario("Vendedor", "vendedor@fuma.cl",
+                passwordEncoder.encode("vendedor123"), "976543210", "Local Fuma 1", Rol.VENDEDOR), "222222222", "Fuma"));
+        usuarioRepository.save(completar(new Usuario("Cliente", "cliente@fuma.cl",
+                passwordEncoder.encode("cliente123"), "912345678", "Av. Principal 123", Rol.CLIENTE), "123456785", "Demo"));
+    }
+
+    // Datos que pide el mantenedor de usuarios (RUN válido, apellidos, región y comuna).
+    private Usuario completar(Usuario usuario, String run, String apellidos) {
+        usuario.setRun(run);
+        usuario.setApellidos(apellidos);
+        usuario.setRegion("Región Metropolitana de Santiago");
+        usuario.setComuna("Santiago");
+        return usuario;
     }
 
     // Las mismas categorías y productos que tenía el frontend.

@@ -2,34 +2,52 @@ package cl.fuma.tienda.controller;
 
 import cl.fuma.tienda.dto.RespuestaAuth;
 import cl.fuma.tienda.dto.SolicitudLogin;
+import cl.fuma.tienda.dto.SolicitudUsuario;
 import cl.fuma.tienda.dto.UsuarioRespuesta;
 import cl.fuma.tienda.model.Usuario;
 import cl.fuma.tienda.security.JwtServicio;
 import cl.fuma.tienda.service.AuthService;
+import cl.fuma.tienda.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 // Endpoints de autenticación: iniciar sesión, renovar el token y saber quién soy.
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Autenticación", description = "Inicio de sesión con JWT")
+@Tag(name = "Autenticación", description = "Registro e inicio de sesión con JWT")
 public class AuthController {
 
     private final AuthService authService;
     private final JwtServicio jwtServicio;
+    private final UsuarioService usuarioService;
 
-    public AuthController(AuthService authService, JwtServicio jwtServicio) {
+    public AuthController(AuthService authService, JwtServicio jwtServicio, UsuarioService usuarioService) {
         this.authService = authService;
         this.jwtServicio = jwtServicio;
+        this.usuarioService = usuarioService;
+    }
+
+    // Registro de clientes desde la tienda. Si los datos son válidos, la persona queda con la sesión
+    // iniciada (se entrega el token igual que en el login).
+    @PostMapping("/registro")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Registra un cliente nuevo y entrega su token JWT")
+    @ApiResponse(responseCode = "201", description = "Cliente registrado: token y datos del usuario")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos, RUN o correo repetido")
+    public RespuestaAuth registrar(@RequestBody SolicitudUsuario solicitud) {
+        Usuario usuario = usuarioService.registrar(solicitud);
+        return new RespuestaAuth(jwtServicio.generarToken(usuario), UsuarioRespuesta.desde(usuario));
     }
 
     @PostMapping("/login")
