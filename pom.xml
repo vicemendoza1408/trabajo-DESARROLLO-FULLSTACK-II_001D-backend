@@ -107,6 +107,27 @@
 
     <build>
         <plugins>
+            <!-- JaCoCo: mide la cobertura de las pruebas. Al correr "mvn test" deja el informe en
+                 target/site/jacoco/index.html (y jacoco.csv con los números). -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>informe</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Permite ejecutar con "mvn spring-boot:run" y empaquetar un .jar. -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
