@@ -89,4 +89,18 @@ class UsuarioApiTest extends BaseApiTest {
         mockMvc.perform(delete("/api/v1/usuarios/" + leerEntero(yo, "$.id")).header("Authorization", admin))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void cadaUsuarioVeSoloSusComprasEnMias() throws Exception {
+        String registro = mockMvc.perform(post("/api/v1/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                        .content(usuarioJson("201234565", "sin.compras@gmail.com", "CLIENTE")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String tokenNuevo = com.jayway.jsonpath.JsonPath.read(registro, "$.token");
+
+        mockMvc.perform(get("/api/v1/boletas/mias").header("Authorization", bearer(tokenNuevo)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/v1/boletas/mias")).andExpect(status().isUnauthorized());
+    }
 }

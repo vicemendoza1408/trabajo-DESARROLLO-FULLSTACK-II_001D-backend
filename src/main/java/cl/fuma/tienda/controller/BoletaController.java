@@ -61,6 +61,15 @@ public class BoletaController {
         return boletaService.listar().stream().map(BoletaRespuesta::desde).toList();
     }
 
+    // "Mis compras": cada usuario con sesión ve solo SUS boletas (el cliente no puede ver la lista completa).
+    @GetMapping("/mias")
+    @Operation(summary = "Lista las boletas del usuario que inició sesión")
+    @ApiResponse(responseCode = "200", description = "Boletas del usuario")
+    @ApiResponse(responseCode = "401", description = "No ha iniciado sesión")
+    public List<BoletaRespuesta> listarMias(@Parameter(hidden = true) @AuthenticationPrincipal Usuario usuario) {
+        return boletaService.listarDeUsuario(usuario.getId()).stream().map(BoletaRespuesta::desde).toList();
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Obtiene el detalle de una boleta por su id (el cliente solo puede ver las suyas)")
     @ApiResponse(responseCode = "200", description = "Boleta encontrada")
